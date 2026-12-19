@@ -15,7 +15,12 @@ window.EXPENSE_CONFIG = (function () {
   'use strict';
 
   var STORE_KEY = 'expense.apiBase';
-  var DEFAULT_BASE = 'http://localhost:3000';
+
+  // Served from GitHub Pages there is no local API to fall back to, so the
+  // published site points at the deployed API. Local development is unchanged.
+  var DEFAULT_BASE = /\.github\.io$/.test(window.location.hostname)
+    ? 'https://expense-tracker-api.onrender.com'
+    : 'http://localhost:3000';
 
   function clean(value) {
     return String(value || '').trim().replace(/\/+$/, '');
