@@ -19,7 +19,7 @@ window.EXPENSE_CONFIG = (function () {
   // Served from GitHub Pages there is no local API to fall back to, so the
   // published site points at the deployed API. Local development is unchanged.
   var DEFAULT_BASE = /\.github\.io$/.test(window.location.hostname)
-    ? 'https://expense-tracker-api.onrender.com'
+    ? 'https://expense-tracker-api-fxz9.onrender.com'
     : 'http://localhost:3000';
 
   function clean(value) {
