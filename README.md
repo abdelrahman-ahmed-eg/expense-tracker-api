@@ -635,7 +635,7 @@ routing, middleware, validation, controllers and SQL exactly as a client would.
 
 ## Notes
 
-This project was built as a learning piece, with AI assistance. The code is
+The code is
 meant to be read: every file has comments explaining not just what it does but
 why it is built that way, and the trade-offs are spelled out where they matter.
 Anyone is welcome to read it, run it, and point out what could be better.
