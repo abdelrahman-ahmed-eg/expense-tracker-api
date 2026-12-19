@@ -13,6 +13,7 @@ anywhere Node runs.
 ## Contents
 
 - [Quick start](#quick-start)
+- [Web interface](#web-interface)
 - [What it does](#what-it-does)
 - [Tech stack and why](#tech-stack-and-why)
 - [Configuration](#configuration)
@@ -72,6 +73,53 @@ npm run seed   # rebuild the demo user (safe to run repeatedly)
 
 ---
 
+## Web interface
+
+The API has a small frontend in [`web/`](web): plain HTML, CSS and JavaScript.
+No framework, no build step, no CDN, no chart library. Copy the folder to any
+static host and it runs.
+
+Three screens, switched by state in one page:
+
+| Screen | What it shows |
+| --- | --- |
+| **Sign in** | Email and password, a clear message on bad credentials, and the token kept in `localStorage` so a reload keeps you signed in. |
+| **Overview** | The monthly summary with a month switcher: total income, total expenses and net, the per-category breakdown as a bar chart drawn by hand on a `<canvas>`, plus income sources and a few derived numbers. |
+| **Transactions** | The list newest first with date, category colour, account, note and amount. Filters for date range, category and type; a form that posts a new transaction; delete with a confirmation step. |
+
+It is mobile-first, has light and dark themes that follow the system setting
+(with a manual override in the header), real loading, error and empty states,
+and it is keyboard accessible with labels on every input.
+
+### Running it
+
+The frontend is static files and the API is a server, so they run side by side
+in two terminals:
+
+```bash
+# terminal 1 - the API
+npm start                                  # http://localhost:3000
+
+# terminal 2 - the frontend, from the repository root
+npx serve web -l 5500                      # http://localhost:5500
+# or, with nothing to install:
+python3 -m http.server 5500 --directory web
+```
+
+Open <http://localhost:5500> and sign in with the demo account
+(`demo@expense.test` / `Password123!`).
+
+The page talks to `http://localhost:3000` by default. If the API is somewhere
+else, add it to the URL once and the choice is remembered:
+`http://localhost:5500/?api=http://192.168.1.20:3000`.
+
+Because the two run on different ports, every request the page makes is
+cross-origin. The API sends CORS headers for that (`cors` middleware in
+`src/app.js`): any origin in development, or only the origins listed in
+`CORS_ORIGIN` once you set it.
+
+---
+
 ## What it does
 
 - **Accounts.** A user can have several places their money sits: cash, a bank
@@ -98,9 +146,10 @@ npm run seed   # rebuild the demo user (safe to run repeatedly)
 | **jsonwebtoken** | Stateless auth: the server keeps no session store. |
 | **node:test** | The test runner ships with Node. No Jest, no config, no extra dependency to break in a year. |
 | **dotenv** | Keeps secrets out of the source tree. |
+| **cors** | Lets the browser call the API from the static frontend, which is served from another port. |
 
-Dependencies: `express`, `better-sqlite3`, `bcrypt`, `jsonwebtoken`, `dotenv`.
-That is all of them.
+Dependencies: `express`, `better-sqlite3`, `bcrypt`, `jsonwebtoken`, `dotenv`,
+`cors`. That is all of them.
 
 ---
 
@@ -115,6 +164,7 @@ Copy `.env.example` to `.env`. Everything has a safe default except the secret.
 | `JWT_SECRET` | *(required)* | Signing key for tokens. The app refuses to start without it. |
 | `JWT_EXPIRES_IN` | `1h` | Token lifetime, in `jsonwebtoken` format (`15m`, `1h`, `7d`). |
 | `BCRYPT_ROUNDS` | `10` | bcrypt cost factor. Each +1 doubles the work. |
+| `CORS_ORIGIN` | *(empty)* | Comma-separated browser origins allowed to call the API. Empty allows any origin, which is what the web interface needs in development. Set it before deploying publicly. |
 
 `.env` is git-ignored. `.env.example` is committed with placeholders only.
 
@@ -161,6 +211,15 @@ expense-tracker-api/
 │   │   └── date.js             Calendar date helpers (no timezones)
 │   └── db/
 │       └── seed.js             Demo user and three months of data
+├── web/                        The frontend: plain HTML, CSS and JavaScript
+│   ├── index.html              One page, three screens
+│   ├── css/app.css             Design tokens, light and dark themes, layout
+│   └── js/
+│       ├── config.js           Where the API lives
+│       ├── format.js           Money, dates and category colours
+│       ├── api.js              fetch wrapper: token, errors, expiry
+│       ├── chart.js            The canvas bar chart
+│       └── app.js              State, rendering and events
 ├── test/
 │   ├── helpers.js              Boots a server on a random port with a temp database
 │   ├── auth.test.js            Registration, login, token handling

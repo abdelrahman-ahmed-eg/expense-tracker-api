@@ -49,6 +49,16 @@ const config = {
   },
 
   bcryptRounds: readInt('BCRYPT_ROUNDS', 10),
+
+  // Browser origins allowed to call the API from JavaScript. The web interface
+  // in web/ is served as static files, which means it lives on another origin
+  // (http://localhost:5500 is not http://localhost:3000). Empty means "reflect
+  // whatever origin asked", which is convenient locally; set it to a
+  // comma-separated list before deploying anywhere public.
+  corsOrigin: (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
 };
 
 module.exports = config;
