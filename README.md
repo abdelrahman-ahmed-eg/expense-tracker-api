@@ -12,6 +12,7 @@ anywhere Node runs.
 
 ## Contents
 
+- [Live demo](#live-demo)
 - [Quick start](#quick-start)
 - [Web interface](#web-interface)
 - [What it does](#what-it-does)
@@ -22,7 +23,22 @@ anywhere Node runs.
 - [Data model](#data-model)
 - [Design decisions worth knowing](#design-decisions-worth-knowing)
 - [Tests](#tests)
+- [Deployment](#deployment)
 - [Notes](#notes)
+
+---
+
+## Live demo
+
+**<https://abdelrahman-ahmed-eg.github.io/expense-tracker-api/>**
+
+Sign in with `demo@expense.test` / `Password123!`. There is nothing to install:
+the page is static files on GitHub Pages talking to the deployed API.
+
+The demo runs on free hosting, so two things behave differently from a local
+run. The first request after fifteen quiet minutes takes about a minute while
+the API wakes up, and the database is rebuilt from the seed on every restart, so
+anything a visitor adds is temporary. [Deployment](#deployment) explains both.
 
 ---
 
@@ -689,6 +705,80 @@ routing, middleware, validation, controllers and SQL exactly as a client would.
 | `authorization.test.js` | User A cannot read, update or delete user B's transaction, account or category; cannot create a transaction against B's account or category; A's list and summary never contain B's money. |
 | `transactions.test.js` | Create, list, filter by date range / category / account / type, update with partial bodies, delete, and every validation rule (zero and negative amounts, three decimals, impossible dates, type mismatches). |
 | `summary.test.js` | Monthly totals, per-category breakdown, month boundaries, empty months, the default month, exact decimal addition, and the uncategorised bucket. |
+
+---
+
+## Deployment
+
+The demo is two free services. No card, no paid tier, no external database.
+
+| Part | Where | How it gets there |
+| --- | --- | --- |
+| API | Render, free web service, Frankfurt | Built from this repo on every push to `main` |
+| Web interface | GitHub Pages | `.github/workflows/pages.yml` uploads the `web/` folder |
+
+### API on Render
+
+`render.yaml` describes the service, so it can be recreated from this repository
+with New > Blueprint. The settings that matter:
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm install` |
+| Start command | `npm run seed && npm start` |
+| Health check | `/health` |
+| `NODE_VERSION` | `20.19.0` |
+
+`NODE_VERSION` is not optional. `engines.node` is the unbounded range `>=20`, and
+an unbounded range resolves to the latest Node release, which was 26 when this
+was deployed. `better-sqlite3` does not compile against that V8 API and the build
+fails with a wall of `node-gyp` errors. Pinning the version in the dashboard or
+in `render.yaml` is what fixes it; pinning `engines.node` to `20.x` here would be
+the tidier long-term fix.
+
+Environment variables:
+
+| Key | Value |
+| --- | --- |
+| `JWT_SECRET` | A long random string, generated once and never committed |
+| `CORS_ORIGIN` | `https://abdelrahman-ahmed-eg.github.io` |
+| `DB_PATH` | `./data/app.db` |
+| `NODE_ENV` | `production` |
+| `NODE_VERSION` | `20.19.0` |
+
+`CORS_ORIGIN` takes the origin only, without the `/expense-tracker-api/` path: a
+browser compares scheme, host and port, nothing else.
+
+### Web interface on GitHub Pages
+
+The site is built by GitHub Actions rather than served from a `gh-pages` branch.
+Pages can only publish the repository root or `/docs`, and the frontend lives in
+`web/`, so the workflow uploads that folder as the site artifact. One repository
+setting has to be set once: Settings > Pages > Source = **GitHub Actions**.
+
+`web/js/config.js` resolves the API base URL in this order: `?api=` in the query
+string, then a value remembered in localStorage, then the deployed API when the
+page is served from `*.github.io`, then `http://localhost:3000`. Local
+development is unchanged by the deployment.
+
+### What free hosting costs
+
+Render's free web services have no persistent disk, so the SQLite file lives on
+an ephemeral filesystem:
+
+- Every restart, redeploy or idle spin-down wipes the database. The start command
+  reseeds it, so the demo account and its three months of transactions come back
+  exactly as `npm run seed` leaves them, with dates relative to the day the
+  service woke up.
+- Anything a visitor adds is lost at the next restart.
+- The service spins down after 15 minutes without traffic and takes roughly a
+  minute to wake on the next request.
+- A workspace gets 750 free instance hours a month, which is just enough for one
+  service that never sleeps.
+
+If the data needs to survive, the smallest change is a hosted SQLite service such
+as Turso (libSQL), or Postgres, and swapping the models over. A persistent disk on
+Render is not part of the free tier: it starts at $0.25/GB on a $7/month instance.
 
 ---
 
