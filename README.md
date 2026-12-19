@@ -35,6 +35,9 @@ anywhere Node runs.
 Sign in with `demo@expense.test` / `Password123!`. There is nothing to install:
 the page is static files on GitHub Pages talking to the deployed API.
 
+**This is a shared public demo.** Everyone who signs in sees the same entries,
+so use made-up amounts and notes only, and do not enter anything personal.
+
 The demo runs on free hosting, so two things behave differently from a local
 run. The first request after fifteen quiet minutes takes about a minute while
 the API wakes up, and the database is rebuilt from the seed on every restart, so
